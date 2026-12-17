@@ -68,7 +68,7 @@ If your result differs from what is written, that is a finding. Write it down.
 | # | Ticket | Where it runs | Pain you will hit |
 |---|---|---|---|
 | 01 | [First deploy of the notes API](tasks/01-first-deploy/TASK.md) | amd1 | pip refuses system installs, process dies on logout, shared superuser, plaintext secrets |
-| 02 | Make it reachable on a real URL | Cloudflare + amd1 | No public port wanted → tunnel; TLS, 502s, token handling |
+| 02 | [Give the notes API a real HTTPS address](tasks/02-real-url/TASK.md) | Cloudflare + amd1 | Oracle security list + iptables rule order, plain HTTP, scanners → tunnel, token handling, Access |
 | 03 | A worker on the other server needs the database | amd1 + amd2 | `listen_addresses`, `pg_hba.conf`, Oracle iptables REJECT rules, WireGuard |
 | 04 | Stop deploying by hand and by `scp` | amd1 + amd2 | Docker: localhost inside containers, volumes, 954 MB limits |
 | 05 | Someone dropped a table | amd1 + Cloudflare R2 | `pg_dump` is not a backup plan → WAL archiving, point-in-time restore drill |
