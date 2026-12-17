@@ -69,7 +69,7 @@ If your result differs from what is written, that is a finding. Write it down.
 |---|---|---|---|
 | 01 | [First deploy of the notes API](tasks/01-first-deploy/TASK.md) | amd1 | pip refuses system installs, process dies on logout, shared superuser, plaintext secrets |
 | 02 | [Give the notes API a real HTTPS address](tasks/02-real-url/TASK.md) | Cloudflare + amd1 | Oracle security list + iptables rule order, plain HTTP, scanners → tunnel, token handling, Access |
-| 03 | A worker on the other server needs the database | amd1 + amd2 | `listen_addresses`, `pg_hba.conf`, Oracle iptables REJECT rules, WireGuard |
+| 03 | [A worker on amd2 needs the notes database](tasks/03-second-node/TASK.md) | amd1 + amd2 | reload vs restart, `pg_hba.conf`, sequence grants, exposed port 5432 → WireGuard, least-privilege role, password file |
 | 04 | Stop deploying by hand and by `scp` | amd1 + amd2 | Docker: localhost inside containers, volumes, 954 MB limits |
 | 05 | Someone dropped a table | amd1 + Cloudflare R2 | `pg_dump` is not a backup plan → WAL archiving, point-in-time restore drill |
 | 06 | Deploy on every push, and roll back | GitHub Actions + both | Broken release, SSH key handling, health-gated deploys |
