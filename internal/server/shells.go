@@ -3,14 +3,52 @@ package server
 import (
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/creack/pty"
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 )
+
+// pinnedAlgorithms lists the host key types recorded for addr in known_hosts. Without it the
+// server may offer a key type we did not pin first, which looks like a key mismatch.
+func pinnedAlgorithms(path, addr string) []string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil
+	}
+	want := host
+	if port != "22" {
+		want = "[" + host + "]:" + port
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var algs []string
+	for _, line := range strings.Split(string(b), "\n") {
+		f := strings.Fields(line)
+		if len(f) < 3 || strings.HasPrefix(line, "#") {
+			continue
+		}
+		for _, h := range strings.Split(f[0], ",") {
+			if h != want {
+				continue
+			}
+			switch f[1] {
+			case ssh.KeyAlgoED25519, ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521:
+				algs = append(algs, f[1])
+			case ssh.KeyAlgoRSA:
+				algs = append(algs, ssh.KeyAlgoRSASHA512, ssh.KeyAlgoRSASHA256)
+			}
+		}
+	}
+	return algs
+}
 
 // sshShell is an interactive login shell on a target over SSH.
 type sshShell struct {
@@ -37,7 +75,9 @@ func dialSSH(cfg Config, t Target, cols, rows int) (shell, error) {
 		User:            t.User,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(signer)},
 		HostKeyCallback: hostKeys, // refuses a machine whose key is not pinned
-		Timeout:         8 * time.Second,
+		// Ask for the key type that is pinned, or the server may offer another type and look like a mismatch.
+		HostKeyAlgorithms: pinnedAlgorithms(cfg.KnownHosts, t.Addr),
+		Timeout:           8 * time.Second,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("connect to %s: %w", t.Name, err)

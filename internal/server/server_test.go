@@ -10,6 +10,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -133,5 +134,23 @@ func TestAccessVerify(t *testing.T) {
 	}
 	if v.verify("", now) || v.verify("a.b.c", now) {
 		t.Fatal("garbage accepted")
+	}
+}
+
+func TestPinnedAlgorithms(t *testing.T) {
+	dir := t.TempDir()
+	path := dir + "/known_hosts"
+	data := "# comment\n10.99.0.2 ssh-ed25519 AAAA\n[10.0.0.5]:2222 ecdsa-sha2-nistp256 AAAA\n"
+	if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := pinnedAlgorithms(path, "10.99.0.2:22"); len(got) != 1 || got[0] != "ssh-ed25519" {
+		t.Fatalf("port 22: %v", got)
+	}
+	if got := pinnedAlgorithms(path, "10.0.0.5:2222"); len(got) != 1 || got[0] != "ecdsa-sha2-nistp256" {
+		t.Fatalf("custom port: %v", got)
+	}
+	if got := pinnedAlgorithms(path, "10.9.9.9:22"); len(got) != 0 {
+		t.Fatalf("unknown host: %v", got)
 	}
 }
