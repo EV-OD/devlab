@@ -76,7 +76,7 @@ If your result differs from what is written, that is a finding. Write it down.
 | 07 | [We found out from a user](tasks/07-observability/TASK.md) | amd2 | Swap hides memory pressure, exposed dashboards, symptom alerts, a worker that dies silently, dead-man switch, journald as the log store |
 | 08 | [The primary died](tasks/08-failover/TASK.md) | amd1 + amd2 | Replication slots and their disk risk, split-brain and fencing, pg_rewind prerequisites, a whole-chain failover script, sync vs async |
 | 09 | [Rebuild everything from git](tasks/09-rebuild/TASK.md) | Terraform + Ansible | Non-idempotent scripts, secrets in public git, Ansible roles with handlers and check mode, Terraform import, state in R2, plan/apply in CI |
-| 10 | Lock it down | all | SSH hardening, SOPS/age secrets, Cloudflare Access, fail2ban |
+| 10 | [Lock it down](tasks/10-lockdown/TASK.md) | all | Port-moving and fail2ban vs real exposure, evidence-based SSH hardening with a self-revert timer, wg0 blanket accept, SOPS/age and push protection, Access bypass probe |
 | 11 | Cheap edge protection | Cloudflare Workers/WAF | Rate limits, caching, free-plan quotas |
 | 12 | Game day | all | Fill the disk, kill nodes, drop packets, measure recovery |
 
