@@ -72,7 +72,7 @@ If your result differs from what is written, that is a finding. Write it down.
 | 03 | [A worker on amd2 needs the notes database](tasks/03-second-node/TASK.md) | amd1 + amd2 | reload vs restart, `pg_hba.conf`, sequence grants, exposed port 5432 → WireGuard, least-privilege role, password file |
 | 04 | [Package the API and the worker so they run the same anywhere](tasks/04-containers/TASK.md) | amd1 + amd2 | 1 GB image, `localhost` inside a container, peer auth and UIDs, published ports bypass the firewall, PID 1, unbounded logs, memory limits |
 | 05 | [Someone dropped a table](tasks/05-backups/TASK.md) | amd1 + Cloudflare R2 | `pg_dump` is not a backup plan → WAL archiving, point-in-time restore drill |
-| 06 | Deploy on every push, and roll back | GitHub Actions + both | Broken release, SSH key handling, health-gated deploys |
+| 06 | [Deploy on every push, and roll back when it breaks](tasks/06-deploy/TASK.md) | GitHub Actions + both | Host-key checking, build once, deploy by digest, forced-command key, health-gated release with rollback |
 | 07 | We found out from a user | amd2 | Metrics/logs without eating all RAM |
 | 08 | The primary died | amd1 + amd2 | Streaming replica, promotion, split-brain, reconnect |
 | 09 | Rebuild everything from git | Terraform + Ansible | Snowflake servers, drift, secrets in state |
