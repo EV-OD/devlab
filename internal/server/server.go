@@ -18,6 +18,7 @@ type Server struct {
 	web      fs.FS
 	limit    *limiter
 	consoles *Registry
+	access   *accessVerifier // set in access mode
 }
 
 // New wires the server. tasks is the directory tree holding <slug>/TASK.md
@@ -30,7 +31,11 @@ func New(cfg Config, tasks fs.FS, web fs.FS) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{cfg: cfg, tickets: tk, web: web, limit: newLimiter(), consoles: newRegistry(cfg.MaxConsoles)}, nil
+	s := &Server{cfg: cfg, tickets: tk, web: web, limit: newLimiter(), consoles: newRegistry(cfg.MaxConsoles)}
+	if cfg.AuthMode == "access" {
+		s.access = newAccessVerifier(cfg.AccessTeam, cfg.AccessAUD)
+	}
+	return s, nil
 }
 
 func (s *Server) Handler() http.Handler {
@@ -38,7 +43,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("ok")) })
 
 	mux.HandleFunc("GET /api/session", func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(w, http.StatusOK, map[string]bool{"authenticated": s.loggedIn(r)})
+		writeJSON(w, http.StatusOK, map[string]any{"authenticated": s.loggedIn(r), "mode": s.cfg.AuthMode})
 	})
 	mux.HandleFunc("POST /api/login", s.handleLogin)
 	mux.HandleFunc("POST /api/logout", s.handleLogout)

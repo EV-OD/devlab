@@ -26,7 +26,10 @@ type Config struct {
 	TasksDir     string // optional: read tickets from disk instead of the binary
 	CookieSecure bool
 	MaxConsoles  int
-	AllowLocal   bool // also offer a shell on the machine the server runs on (development only)
+	AuthMode     string // "password" (default) or "access" (Cloudflare Access token)
+	AccessTeam   string // access mode: team name, as in https://<team>.cloudflareaccess.com
+	AccessAUD    string // access mode: the application's AUD tag
+	AllowLocal   bool   // also offer a shell on the machine the server runs on (development only)
 }
 
 func LoadConfig() (Config, error) {
@@ -39,17 +42,29 @@ func LoadConfig() (Config, error) {
 		TasksDir:     os.Getenv("LAB_TASKS_DIR"),
 		CookieSecure: env("LAB_COOKIE_SECURE", "true") != "false",
 		AllowLocal:   os.Getenv("LAB_ALLOW_LOCAL") == "1",
+		AuthMode:     env("LAB_AUTH", "password"),
+		AccessTeam:   os.Getenv("LAB_ACCESS_TEAM"),
+		AccessAUD:    os.Getenv("LAB_ACCESS_AUD"),
 	}
 	n, err := strconv.Atoi(env("LAB_MAX_CONSOLES", "6"))
 	if err != nil || n < 1 {
 		return c, fmt.Errorf("LAB_MAX_CONSOLES must be a positive number")
 	}
 	c.MaxConsoles = n
-	if c.AdminHash == "" {
-		return c, errors.New("LAB_ADMIN_HASH is required (create one with: devlab hash-password)")
-	}
-	if len(c.Secret) < 32 {
-		return c, errors.New("LAB_SESSION_SECRET must be at least 32 characters")
+	switch c.AuthMode {
+	case "password":
+		if c.AdminHash == "" {
+			return c, errors.New("LAB_ADMIN_HASH is required (create one with: devlab hash-password)")
+		}
+		if len(c.Secret) < 32 {
+			return c, errors.New("LAB_SESSION_SECRET must be at least 32 characters")
+		}
+	case "access":
+		if c.AccessTeam == "" || c.AccessAUD == "" {
+			return c, errors.New("LAB_ACCESS_TEAM and LAB_ACCESS_AUD are required when LAB_AUTH=access")
+		}
+	default:
+		return c, fmt.Errorf("LAB_AUTH must be password or access, got %q", c.AuthMode)
 	}
 	if path := os.Getenv("LAB_TARGETS"); path != "" {
 		b, err := os.ReadFile(path)

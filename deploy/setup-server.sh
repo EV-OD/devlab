@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # One-time setup of the machine that runs the website (amd2). Run as root:
 #   DEPLOY_PUBKEY="ssh-ed25519 AAAA... github-deploy" \
-#   ADMIN_HASH='$2y$12$...' \
+#   ACCESS_TEAM=myteam ACCESS_AUD=<application aud tag> \
 #   bash setup-server.sh
+# Sign-in is either Cloudflare Access (ACCESS_TEAM + ACCESS_AUD, no password) or a
+# password (ADMIN_HASH='$2y$12$...' from `devlab hash-password`) when neither is set.
 # It creates:
 #   - user devlab:    runs the website, holds the console key
 #   - user labdeploy: GitHub Actions logs in as this; its key can only run devlab-deploy
 #   - /etc/devlab:    env file, console key, target list, pinned host keys
 # It does not start the service (there is no binary yet): the first CI deploy does.
 set -euo pipefail
-: "${DEPLOY_PUBKEY:?}" "${ADMIN_HASH:?}"
+: "${DEPLOY_PUBKEY:?}"
+if [ -z "${ACCESS_AUD:-}" ] && [ -z "${ADMIN_HASH:-}" ]; then echo "set ACCESS_TEAM+ACCESS_AUD or ADMIN_HASH" >&2; exit 2; fi
 here=$(cd "$(dirname "$0")" && pwd)
 
 id devlab >/dev/null 2>&1 || useradd --system --home-dir /var/lib/devlab --create-home --shell /usr/sbin/nologin devlab
@@ -47,11 +50,19 @@ touch /etc/devlab/known_hosts && chown root:devlab /etc/devlab/known_hosts && ch
 
 if [ ! -f /etc/devlab/env ]; then
   umask 027
-  cat > /etc/devlab/env <<ENV
-LAB_ADDR=127.0.0.1:8080
+  if [ -n "${ACCESS_AUD:-}" ]; then
+    auth="LAB_AUTH=access
+LAB_ACCESS_TEAM=${ACCESS_TEAM:?}
+LAB_ACCESS_AUD=$ACCESS_AUD"
+  else
+    auth="LAB_AUTH=password
 LAB_ADMIN_HASH='$ADMIN_HASH'
 LAB_SESSION_SECRET=$(openssl rand -hex 32)
-LAB_COOKIE_SECURE=true
+LAB_COOKIE_SECURE=true"
+  fi
+  cat > /etc/devlab/env <<ENV
+LAB_ADDR=127.0.0.1:8080
+$auth
 LAB_TARGETS=/etc/devlab/targets.json
 LAB_SSH_KEY=/etc/devlab/console_ed25519
 LAB_KNOWN_HOSTS=/etc/devlab/known_hosts

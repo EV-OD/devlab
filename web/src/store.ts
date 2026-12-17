@@ -17,6 +17,7 @@ const load = <T,>(key: string, def: T): T => {
 export const persist = (key: string, v: unknown) => localStorage.setItem(key, JSON.stringify(v));
 
 export const authed = signal<boolean | null>(null);
+export const authMode = signal<string>("password");
 export const tickets = signal<Ticket[]>([]);
 export const targets = signal<string[]>([]);
 export const route = signal<string>("");

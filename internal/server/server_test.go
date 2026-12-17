@@ -1,6 +1,15 @@
 package server
 
 import (
+	"crypto"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"math/big"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -77,5 +86,52 @@ func TestAppendTrim(t *testing.T) {
 	b := appendTrim([]byte("abcd"), []byte("efgh"), 6)
 	if string(b) != "cdefgh" {
 		t.Fatalf("got %q", b)
+	}
+}
+
+func TestAccessVerify(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	certs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{{
+			"kid": "k1", "kty": "RSA",
+			"n": base64.RawURLEncoding.EncodeToString(key.N.Bytes()),
+			"e": base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes()),
+		}}})
+	}))
+	defer certs.Close()
+	v := newAccessVerifier("lab", "aud123")
+	v.certsURL = certs.URL
+
+	mint := func(k *rsa.PrivateKey, iss string, aud any, exp time.Time) string {
+		b64 := func(x any) string { j, _ := json.Marshal(x); return base64.RawURLEncoding.EncodeToString(j) }
+		head := b64(map[string]string{"alg": "RS256", "kid": "k1"})
+		body := b64(map[string]any{"iss": iss, "aud": aud, "exp": exp.Unix()})
+		sum := sha256.Sum256([]byte(head + "." + body))
+		sig, _ := rsa.SignPKCS1v15(rand.Reader, k, crypto.SHA256, sum[:])
+		return head + "." + body + "." + base64.RawURLEncoding.EncodeToString(sig)
+	}
+	now := time.Now()
+	iss := "https://lab.cloudflareaccess.com"
+	if !v.verify(mint(key, iss, []string{"aud123"}, now.Add(time.Hour)), now) {
+		t.Fatal("valid token rejected")
+	}
+	if v.verify(mint(key, iss, []string{"other"}, now.Add(time.Hour)), now) {
+		t.Fatal("wrong audience accepted")
+	}
+	if v.verify(mint(key, "https://evil.example", []string{"aud123"}, now.Add(time.Hour)), now) {
+		t.Fatal("wrong issuer accepted")
+	}
+	if v.verify(mint(key, iss, []string{"aud123"}, now.Add(-time.Minute)), now) {
+		t.Fatal("expired token accepted")
+	}
+	other, _ := rsa.GenerateKey(rand.Reader, 2048)
+	if v.verify(mint(other, iss, []string{"aud123"}, now.Add(time.Hour)), now) {
+		t.Fatal("token signed by an unknown key accepted")
+	}
+	if v.verify("", now) || v.verify("a.b.c", now) {
+		t.Fatal("garbage accepted")
 	}
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { api, type Ticket } from "./api";
 import {
-  activeConsole, authed, consoles, dockOpen, dockWidth, layout, notice, persist,
+  activeConsole, authMode, authed, consoles, dockOpen, dockWidth, layout, notice, persist,
   progress, route, setStatus, targets, tickets, type ConsoleTab, type Status,
 } from "./store";
 import { closeConsole, controllers, openConsole, pasteInto, restoreConsoles } from "./consoles";
@@ -11,7 +11,7 @@ const readRoute = () => decodeURIComponent(location.hash.replace(/^#\/?/, ""));
 
 export function App() {
   useEffect(() => {
-    api.session().then((s) => (authed.value = s.authenticated)).catch(() => (authed.value = false));
+    api.session().then((s) => { authMode.value = s.mode; authed.value = s.authenticated; }).catch(() => (authed.value = false));
     route.value = readRoute();
     const on = () => (route.value = readRoute());
     addEventListener("hashchange", on);
@@ -120,7 +120,9 @@ function Rail({ list, slug }: { list: Ticket[]; slug: string }) {
           </li>
         ))}
       </ol>
-      <button class="signout" onClick={() => api.logout().then(() => (authed.value = false))}>Sign out</button>
+      {authMode.value === "password" && (
+        <button class="signout" onClick={() => api.logout().then(() => (authed.value = false))}>Sign out</button>
+      )}
     </nav>
   );
 }

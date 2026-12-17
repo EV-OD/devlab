@@ -97,6 +97,9 @@ func clientIP(r *http.Request) string {
 }
 
 func (s *Server) loggedIn(r *http.Request) bool {
+	if s.access != nil {
+		return s.access.verify(r.Header.Get("Cf-Access-Jwt-Assertion"), time.Now())
+	}
 	c, err := r.Cookie(cookieName)
 	return err == nil && verifyToken(s.cfg.Secret, c.Value, time.Now())
 }
@@ -123,6 +126,10 @@ func sameOrigin(r *http.Request) bool {
 }
 
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
+	if s.access != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "sign-in is handled by Cloudflare Access"})
+		return
+	}
 	ip := clientIP(r)
 	if s.limit.blocked(ip, time.Now()) {
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "too many attempts, wait a few minutes"})

@@ -27,7 +27,7 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
-  session: () => req<{ authenticated: boolean }>("GET", "/api/session"),
+  session: () => req<{ authenticated: boolean; mode: string }>("GET", "/api/session"),
   login: (password: string) => req<{ ok: true }>("POST", "/api/login", { password }),
   logout: () => req<{ ok: true }>("POST", "/api/logout", {}),
   tickets: () => req<Ticket[]>("GET", "/api/tickets"),
