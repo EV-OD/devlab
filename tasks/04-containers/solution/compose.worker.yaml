@@ -1,0 +1,30 @@
+# amd2: the stats worker, reaching Postgres on amd1 over WireGuard.
+# Needs a .env next to this file with WORKER_UID and WORKER_GID (the host's `notes-worker` user).
+services:
+  worker:
+    image: notes:local
+    build: ./app
+    init: true
+    user: "${WORKER_UID}:${WORKER_GID}"
+    command: ["python", "worker.py"]
+    environment:
+      DATABASE_DSN: host=10.99.0.2 dbname=notes user=notes_worker passfile=/run/pgpass
+      INTERVAL: "10"
+    volumes:
+      - /etc/notes-worker/pgpass:/run/pgpass:ro
+    restart: unless-stopped
+    mem_limit: 64m
+    memswap_limit: 64m
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      disable: true
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,30 @@
+# amd1: the notes API, reaching Postgres through its Unix socket.
+# Needs a .env next to this file with NOTES_UID and NOTES_GID (the host's `notes` user).
+services:
+  api:
+    image: notes:local
+    build: ./app
+    init: true
+    user: "${NOTES_UID}:${NOTES_GID}"
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8000"
+      DATABASE_DSN: dbname=notes user=notes host=/var/run/postgresql
+    volumes:
+      - /var/run/postgresql:/var/run/postgresql
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+    mem_limit: 96m
+    memswap_limit: 96m
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
