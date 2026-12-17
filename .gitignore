@@ -11,3 +11,4 @@ id_ed25519*
 .DS_Store
 # stray copy of another project that the app brought along; not part of this repo
 /ore/
+.prod-hash
