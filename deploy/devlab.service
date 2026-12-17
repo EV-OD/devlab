@@ -1,0 +1,22 @@
+[Unit]
+Description=devlab: tickets and browser consoles
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=devlab
+Group=devlab
+EnvironmentFile=/etc/devlab/env
+ExecStart=/usr/local/bin/devlab
+Restart=on-failure
+RestartSec=2
+# This service holds a key that opens shells on other machines. Keep its own
+# footprint small: no privilege gain, read-only filesystem, no home, private /tmp.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=160M
+
+[Install]
+WantedBy=multi-user.target

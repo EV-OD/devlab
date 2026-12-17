@@ -1,0 +1,4 @@
+[
+  { "name": "amd1", "addr": "10.99.0.2:22", "user": "labadmin" },
+  { "name": "amd2", "addr": "127.0.0.1:22", "user": "labadmin" }
+]

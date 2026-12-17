@@ -1,0 +1,13 @@
+# built UI (CI builds it; the placeholder keeps go:embed happy)
+web/dist/*
+!web/dist/.gitkeep
+web/node_modules/
+/devlab
+.dev-hash
+.dev-secret
+.env*
+*.pem
+id_ed25519*
+.DS_Store
+# stray copy of another project that the app brought along; not part of this repo
+/ore/
