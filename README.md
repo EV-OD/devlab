@@ -78,7 +78,7 @@ If your result differs from what is written, that is a finding. Write it down.
 | 09 | [Rebuild everything from git](tasks/09-rebuild/TASK.md) | Terraform + Ansible | Non-idempotent scripts, secrets in public git, Ansible roles with handlers and check mode, Terraform import, state in R2, plan/apply in CI |
 | 10 | [Lock it down](tasks/10-lockdown/TASK.md) | all | Port-moving and fail2ban vs real exposure, evidence-based SSH hardening with a self-revert timer, wg0 blanket accept, SOPS/age and push protection, Access bypass probe |
 | 11 | [Let the world read it without letting the world take it down](tasks/11-edge/TASK.md) | Cloudflare Workers/WAF | Publishing a write-capable API, origin exhaustion, caching the wrong things, query-string cache busting, per-IP limits, WAF allow-list, a stale-copy Worker and its quota |
-| 12 | Game day | all | Fill the disk, kill nodes, drop packets, measure recovery |
+| 12 | [Game day](tasks/12-gameday/TASK.md) | all | Chaos with a plan: SLOs, an outside observer, auto-revert timers, seven experiments, post-mortem and re-tests |
 
 Kubernetes is deliberately not in the first pass: k3s plus monitoring does not
 fit comfortably in 954 MB. It becomes a later optional task on a larger VM.
